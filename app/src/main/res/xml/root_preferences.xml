@@ -672,6 +672,38 @@
                     app:summaryOff="@string/pref_skip_hide_locked_off"
                     app:title="@string/pref_skip_hide_locked" />
 
+                <!-- Fixed-length intro/outro: the viewer's own timings, not detected segments.
+                     Off by default, so turning it off restores upstream behaviour exactly. -->
+                <PreferenceCategory app:title="@string/pref_skip_fixed_header">
+
+                    <SwitchPreferenceCompat
+                        app:key="skipCustomDuration"
+                        app:defaultValue="false"
+                        app:dependency="skipEnabled"
+                        app:summaryOn="@string/pref_skip_fixed_on"
+                        app:summaryOff="@string/pref_skip_fixed_off"
+                        app:title="@string/pref_skip_fixed" />
+
+                    <ListPreference
+                        app:defaultValue="90"
+                        app:dependency="skipCustomDuration"
+                        app:entries="@array/skip_duration_entries"
+                        app:entryValues="@array/skip_duration_values"
+                        app:key="skipIntroSec"
+                        app:title="@string/pref_skip_intro_sec"
+                        app:useSimpleSummaryProvider="true" />
+
+                    <ListPreference
+                        app:defaultValue="90"
+                        app:dependency="skipCustomDuration"
+                        app:entries="@array/skip_duration_entries"
+                        app:entryValues="@array/skip_duration_values"
+                        app:key="skipOutroSec"
+                        app:title="@string/pref_skip_outro_sec"
+                        app:useSimpleSummaryProvider="true" />
+
+                </PreferenceCategory>
+
             </PreferenceScreen>
 
             <PreferenceScreen

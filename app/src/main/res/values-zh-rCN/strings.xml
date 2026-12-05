@@ -297,4 +297,10 @@
     <string name="pref_reset_ask_all">重置所有设置？</string>
     <string name="pref_reset_do">重置</string>
     <string name="pref_reset_done">设置已重置</string>
+    <string name="pref_skip_fixed_header">固定片头 / 片尾时长</string>
+    <string name="pref_skip_fixed">使用固定跳过时长</string>
+    <string name="pref_skip_fixed_on">每个视频都跳过开头和结尾指定的秒数，不依赖识别结果</string>
+    <string name="pref_skip_fixed_off">关闭 — 只跳过识别到或外部提供的片段</string>
+    <string name="pref_skip_intro_sec">片头时长</string>
+    <string name="pref_skip_outro_sec">片尾时长</string>
 </resources>

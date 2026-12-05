@@ -134,6 +134,10 @@ class Prefs {
     private static final String PREF_KEY_SKIP_UNDO = "skipUndo";
     private static final String PREF_KEY_SKIP_HIDE_LOCKED = "skipHideWhenLocked";
     private static final String PREF_KEY_SKIP_COUNTDOWN = "skipCountdown";
+    // Fixed-length intro/outro skipping, independent of the online/chapter segment lookup.
+    private static final String PREF_KEY_SKIP_CUSTOM_DURATION = "skipCustomDuration";
+    private static final String PREF_KEY_SKIP_INTRO_SEC = "skipIntroSec";
+    private static final String PREF_KEY_SKIP_OUTRO_SEC = "skipOutroSec";
     private static final String PREF_KEY_SHOW_CLOCK = "showClock";
     private static final String PREF_KEY_TIME_REMAINING = "timeRemaining";
     private static final String PREF_KEY_SHOW_STATS = "showStats";
@@ -380,6 +384,10 @@ class Prefs {
     public String skipCountdown = SKIP_COUNTDOWN_RING;
     public boolean skipFetchOnline = true;
     public String skipUndo = SKIP_UNDO_ALL;
+    /** Fixed-length intro/outro chosen by the user instead of detected segments. 0 s = never. */
+    public boolean skipCustomDuration = false;
+    public int skipIntroSec = 90;
+    public int skipOutroSec = 90;
     public boolean showClock = false;
     /** Bottom bar counts down what is left instead of showing the total duration. */
     public boolean timeRemaining = false;
@@ -490,6 +498,15 @@ class Prefs {
         loadUserPreferences();
     }
 
+    /** ListPreference stores seconds as a string; a bad value falls back to the default. */
+    private int readSecondsPref(String key, int fallback) {
+        try {
+            return Integer.parseInt(mSharedPreferences.getString(key, String.valueOf(fallback)));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
     public void loadUserPreferences() {
         orientation = Utils.Orientation.values()[Integer.parseInt(mSharedPreferences.getString(
                 PREF_KEY_ORIENTATION, String.valueOf(orientation.value)))];
@@ -562,6 +579,10 @@ class Prefs {
         skipFetchOnline = mSharedPreferences.getBoolean(PREF_KEY_SKIP_FETCH, skipFetchOnline);
         skipUndo = mSharedPreferences.getString(PREF_KEY_SKIP_UNDO, skipUndo);
         skipHideWhenLocked = mSharedPreferences.getBoolean(PREF_KEY_SKIP_HIDE_LOCKED, skipHideWhenLocked);
+        skipCustomDuration = mSharedPreferences.getBoolean(
+                PREF_KEY_SKIP_CUSTOM_DURATION, skipCustomDuration);
+        skipIntroSec = readSecondsPref(PREF_KEY_SKIP_INTRO_SEC, skipIntroSec);
+        skipOutroSec = readSecondsPref(PREF_KEY_SKIP_OUTRO_SEC, skipOutroSec);
         skipCountdown = migrateWithdrawnValues(mSharedPreferences);
         showClock = mSharedPreferences.getBoolean(PREF_KEY_SHOW_CLOCK, showClock);
         timeRemaining = mSharedPreferences.getBoolean(PREF_KEY_TIME_REMAINING, timeRemaining);

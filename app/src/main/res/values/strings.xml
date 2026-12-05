@@ -589,4 +589,10 @@
     <string name="pref_mask_reports">Hide links in reports</string>
     <string name="pref_mask_reports_on">Video links are cut to the server and path, local files to their type</string>
     <string name="pref_mask_reports_off">Reports carry whole video links, tokens included. An uploaded report is public</string>
+    <string name="pref_skip_fixed_header">Fixed intro / outro length</string>
+    <string name="pref_skip_fixed">Use fixed skip lengths</string>
+    <string name="pref_skip_fixed_on">Skip the chosen number of seconds at the start and the end of every video, regardless of detected segments</string>
+    <string name="pref_skip_fixed_off">Off — only detected or launcher-provided segments are skipped</string>
+    <string name="pref_skip_intro_sec">Intro length</string>
+    <string name="pref_skip_outro_sec">Outro length</string>
 </resources>

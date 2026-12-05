@@ -4275,6 +4275,14 @@ public class PlayerActivity extends Activity {
             return;
         }
         skipManager.setOffsetSec(skipOffsetSec);
+        // Fixed lengths live beside, not inside, the active source: re-apply on every rebuild so
+        // an intent/online source swap or an episode change cannot drop them. Respect the master
+        // "use skip segments" switch; turning ours off is exactly the upstream behaviour.
+        if (mPrefs.skipEnabled && mPrefs.skipCustomDuration) {
+            skipManager.setFixedDurations(mPrefs.skipIntroSec, mPrefs.skipOutroSec);
+        } else {
+            skipManager.setFixedDurations(0, 0);
+        }
         skipManager.rebuild(currentDurationSec());
         updateSkipHighlights();
         if (skipManager.hasSegments()) {

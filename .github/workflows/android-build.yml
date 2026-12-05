@@ -89,7 +89,9 @@ jobs:
 
       # Not assembleLatestUniversalRelease: the release type drops the two Intel ABIs, and the point
       # of this build is to be installable wherever the fault is being read back from.
-      - run: ./gradlew assembleLatestUniversalDebug
+      # Routine verification builds are v7a only (the TV under test is 32-bit); a full-ABI
+      # package is produced only by the release job on a v* tag. build.gradle reads -PabiFilter.
+      - run: ./gradlew assembleLatestUniversalDebug -PabiFilter=armeabi-v7a
 
       - uses: actions/upload-artifact@v4
         with:

@@ -44,9 +44,19 @@ public class SkipManager {
     /** User-configured global shift applied to every segment (seconds); 0 = off. */
     private double offsetSec = 0;
 
+    /** Fixed intro/outro lengths chosen in Settings (seconds); 0 = off. */
+    private double fixedIntroSec = 0;
+    private double fixedOutroSec = 0;
+
     /** Set the manual skip offset (session-scoped, set from the player). Applied on the next {@link #rebuild}. */
     public void setOffsetSec(double offsetSec) {
         this.offsetSec = offsetSec;
+    }
+
+    /** Set fixed intro/outro lengths. Re-applied on every rebuild so a source swap cannot drop them. */
+    public void setFixedDurations(double introSec, double outroSec) {
+        this.fixedIntroSec = Math.max(0, introSec);
+        this.fixedOutroSec = Math.max(0, outroSec);
     }
 
     /** Set the source for the current media (e.g. a new {@link IntentSegmentsSource}); clears segments. */
@@ -62,10 +72,57 @@ public class SkipManager {
 
     /** Recompute segments against the now-known duration. Safe to call repeatedly. */
     public void rebuild(double durationSec) {
-        final List<SkipSegment> base = source != null
+        List<SkipSegment> base = source != null
                 ? source.getSegments(durationSec) : Collections.<SkipSegment>emptyList();
-        segments = sanitize(offsetSec != 0 ? applyOffset(base, durationSec) : base, durationSec);
+        if (offsetSec != 0) {
+            base = applyOffset(base, durationSec);
+        }
+        base = withFixedDurations(base, durationSec);
+        segments = sanitize(base, durationSec);
         classifyCredits(durationSec);
+    }
+
+    /**
+     * Add the fixed intro/outro spans the viewer chose in Settings. A fixed span wins over a
+     * detected segment overlapping it, so the same stretch is never offered (or skipped) twice.
+     * Fixed spans are added *after* the session offset: they are absolute times the viewer chose,
+     * not marks to be nudged. The outro needs a known duration; the intro does not.
+     *
+     * <p>With both lengths zero (the default, switch off) this returns the input untouched, so
+     * the segment pipeline is byte-for-byte the upstream one.
+     */
+    private List<SkipSegment> withFixedDurations(List<SkipSegment> base, double durationSec) {
+        if (fixedIntroSec <= 0 && fixedOutroSec <= 0) {
+            return base;
+        }
+        final List<SkipSegment> fixed = new ArrayList<>(2);
+        if (fixedIntroSec > 0) {
+            fixed.add(new SkipSegment(0, fixedIntroSec, SkipSegment.Type.SKIP));
+        }
+        if (fixedOutroSec > 0 && durationSec > 0 && !Double.isNaN(durationSec)) {
+            final double start = Math.max(0, durationSec - fixedOutroSec);
+            if (start < durationSec) {
+                fixed.add(new SkipSegment(start, durationSec, SkipSegment.Type.SKIP));
+            }
+        }
+        if (fixed.isEmpty()) {
+            return base;
+        }
+        final List<SkipSegment> out = new ArrayList<>(base.size() + fixed.size());
+        for (SkipSegment s : base) {
+            boolean overlaps = false;
+            for (SkipSegment f : fixed) {
+                if (s.startSec < f.endSec && f.startSec < s.endSec) {
+                    overlaps = true;
+                    break;
+                }
+            }
+            if (!overlaps) {
+                out.add(s);
+            }
+        }
+        out.addAll(fixed);
+        return out;
     }
 
     /** An end past a day cannot be a real mark; it is the open-end sentinel (99999) or worse. */
