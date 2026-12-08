@@ -263,6 +263,7 @@
     <string name="speed_slower">更慢</string>
     <string name="speed_title">播放速度</string>
     <string name="stats_title">统计信息</string>
+    <string name="stats_audio_route">音频输出：%1$s</string>
     <string name="together_title">一起观看</string>
     <string name="pref_diagnostics_header">诊断</string>
     <string name="pref_mask_reports">隐藏报告中的链接</string>

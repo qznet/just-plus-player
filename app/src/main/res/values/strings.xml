@@ -401,6 +401,7 @@
     <string name="stats_network">Network: %1$s</string>
     <string name="stats_stream">Stream: %1$s</string>
     <string name="stats_overall">Average: %1$s</string>
+    <string name="stats_audio_route">Audio out: %1$s</string>
     <string name="stats_report_title">Playback report</string>
     <string name="pref_show_stats_on">Buffer, decoders and dropped frames are shown here</string>
     <string name="pref_show_stats_off">Buffer, decoders and dropped frames stay hidden</string>

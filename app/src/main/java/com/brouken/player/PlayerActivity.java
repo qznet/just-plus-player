@@ -6303,6 +6303,7 @@ public class PlayerActivity extends Activity {
         // One per line: the two of them on one line was the panel's widest content by a wide margin.
         addIfAny(lines, videoDecoderName);
         addIfAny(lines, audioDecoderName);
+        addIfAny(lines, audioRouteText());
         addIfAny(lines, dolbyVisionStatus());
         final DecoderCounters counters = player.getVideoDecoderCounters();
         if (counters != null) {
@@ -15392,6 +15393,89 @@ public class PlayerActivity extends Activity {
             return hdmiPcm > 0 ? hdmiPcm : 2;
         }
         return widest;
+    }
+
+    /**
+     * The audio output the sound is going to, for the stats panel. Mirrors what the reference player
+     * shows: speaker / wired headphones / S-PDIF / HDMI / HDMI ARC / HDMI eARC / USB / Bluetooth.
+     *
+     * <p>There is no public way to read the exact routed device here: the sink is a ForwardingAudioSink
+     * wrapper, and DefaultAudioSink does not hand out its AudioTrack (whose getRoutedDevice() would be
+     * authoritative). So the connected output sinks are asked instead, external first — the same way
+     * pcmChannelsOfRoute() treats the HDMI link as the path a television actually sends its sound out
+     * on. On a television the HDMI ARC port is the interesting one: it carries bitstream but no PCM at
+     * all, which is why it is named rather than counted here.
+     */
+    @SuppressLint("InlinedApi")
+    @Nullable
+    private String audioRouteText() {
+        if (Build.VERSION.SDK_INT < 23) {
+            return null;
+        }
+        final AudioManager audioManager =
+                (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager == null) {
+            return null;
+        }
+        // Ranked by how much more interesting an external route is than the built-in speaker. If
+        // several are connected (a TV commonly has both ARC and a speaker) the external one wins,
+        // which is the path a bitstream actually takes.
+        int bestRank = -1;
+        String bestName = null;
+        for (final AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            if (!device.isSink()) {
+                continue;
+            }
+            final String name;
+            final int rank;
+            switch (device.getType()) {
+                case AudioDeviceInfo.TYPE_HDMI_EARC:
+                    name = "HDMI eARC";
+                    rank = 7;
+                    break;
+                case AudioDeviceInfo.TYPE_HDMI_ARC:
+                    name = "HDMI ARC";
+                    rank = 6;
+                    break;
+                case AudioDeviceInfo.TYPE_HDMI:
+                    name = "HDMI";
+                    rank = 5;
+                    break;
+                case AudioDeviceInfo.TYPE_LINE_DIGITAL:  // 6 = S/PDIF
+                    name = "S/PDIF";
+                    rank = 4;
+                    break;
+                case AudioDeviceInfo.TYPE_USB_DEVICE:
+                case AudioDeviceInfo.TYPE_USB_HEADSET:
+                case AudioDeviceInfo.TYPE_USB_ACCESSORY:
+                    name = "USB";
+                    rank = 3;
+                    break;
+                case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
+                case AudioDeviceInfo.TYPE_BLUETOOTH_SCO:
+                case 26:  // TYPE_BLUETOOTH_LE (renamed to TYPE_BLE_* on newer SDKs)
+                case 27:
+                    name = "Bluetooth";
+                    rank = 2;
+                    break;
+                case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+                case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+                    name = "Wired headphones";
+                    rank = 1;
+                    break;
+                case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER:
+                    name = "Speaker";
+                    rank = 0;
+                    break;
+                default:
+                    continue;
+            }
+            if (rank > bestRank) {
+                bestRank = rank;
+                bestName = name;
+            }
+        }
+        return bestName == null ? null : getString(R.string.stats_audio_route, bestName);
     }
 
     private static AudioCapabilities forcedAudioCapabilities(Context context) {
