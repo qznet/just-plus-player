@@ -130,13 +130,12 @@
                 app:title="@string/pref_hold_speed"
                 app:useSimpleSummaryProvider="true" />
 
-            <ListPreference
+            <!-- Click opens a dialog with +/- (0.1 a step); bound in SettingsActivity. A plain
+                 Preference because the value is a float the viewer dials in, not a list of fixed
+                 choices. -->
+            <Preference
                 app:key="defaultSpeed"
-                app:defaultValue="remember"
-                app:entries="@array/default_speed_entries"
-                app:entryValues="@array/default_speed_values"
-                app:title="@string/pref_default_speed"
-                app:useSimpleSummaryProvider="true" />
+                app:title="@string/pref_default_speed" />
 
             <SwitchPreferenceCompat
                 app:key="repeatToggle"

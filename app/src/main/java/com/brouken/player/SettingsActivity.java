@@ -98,6 +98,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 
 public class SettingsActivity extends AppCompatActivity
         implements PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
@@ -446,6 +447,8 @@ public class SettingsActivity extends AppCompatActivity
                     return true;
                 });
             }
+
+            bindDefaultSpeed(findPreference("defaultSpeed"));
 
             final Preference preferenceAmoled = findPreference("amoledBlack");
             if (preferenceAmoled != null) {
@@ -1263,6 +1266,138 @@ public class SettingsActivity extends AppCompatActivity
         private static int lineCount(final TextView view, final CharSequence text, final int width) {
             return new StaticLayout(text, view.getPaint(), width, Layout.Alignment.ALIGN_NORMAL,
                     view.getLineSpacingMultiplier(), view.getLineSpacingExtra(), false).getLineCount();
+        }
+
+        /**
+         * Default playback speed. The value is a float the viewer dials in 0.1 at a time rather than a
+         * list of fixed rates, so the row opens a dialog with big −/+ buttons (reachable on a remote)
+         * and a "follow last speed" button for the historical behaviour.
+         */
+        private void bindDefaultSpeed(final Preference preference) {
+            if (preference == null) {
+                return;
+            }
+            final Runnable refreshSummary = () ->
+                    preference.setSummary(defaultSpeedSummary(requireContext()));
+            refreshSummary.run();
+            preference.setOnPreferenceClickListener(p -> {
+                final Activity activity = getActivity();
+                if (activity == null) {
+                    return false;
+                }
+                final Context themed = Dialogs.dialogContext(activity);
+
+                final TextView readout = new TextView(themed);
+                readout.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+                readout.setGravity(Gravity.CENTER);
+                readout.setPadding(0, Utils.dpToPx(12), 0, Utils.dpToPx(12));
+
+                final MaterialButton minus = new MaterialButton(themed);
+                minus.setText("−");
+                final MaterialButton plus = new MaterialButton(themed);
+                plus.setText("+");
+                final MaterialButton follow = new MaterialButton(themed);
+                follow.setText(R.string.pref_default_speed_remember);
+                Utils.focusRing(minus);
+                Utils.focusRing(plus);
+                Utils.focusRing(follow);
+
+                final float min = 0.5f;
+                final float max = 2.0f;
+                final float step = 0.1f;
+                // Dial from the saved fixed rate, or 1x as the starting point when following the last
+                // speed. The readout says so explicitly in that case, rather than pretending 1x is set.
+                final String saved = Prefs.getDefaultSpeed(requireContext());
+                final boolean[] following = { saved == null
+                        || Prefs.DEFAULT_SPEED_REMEMBER.equals(saved) };
+                final float[] current = { defaultSpeedFixed(requireContext(), 1f) };
+
+                final Runnable show = () -> {
+                    if (following[0]) {
+                        readout.setText(R.string.pref_default_speed_remember);
+                    } else {
+                        readout.setText(SpeedPanel.format(current[0]));
+                    }
+                };
+                show.run();
+
+                final LinearLayout row = new LinearLayout(themed);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER);
+                final int btnGap = Utils.dpToPx(8);
+                final LinearLayout.LayoutParams btnParams =
+                        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT);
+                btnParams.setMargins(btnGap, 0, btnGap, 0);
+                row.addView(minus, btnParams);
+                row.addView(readout, new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(plus, btnParams);
+
+                final LinearLayout box = new LinearLayout(themed);
+                box.setOrientation(LinearLayout.VERTICAL);
+                final int pad = Utils.dpToPx(16);
+                box.setPadding(pad, pad, pad, pad);
+                box.addView(row, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                box.addView(follow, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                final MaterialAlertDialogBuilder builder =
+                        new MaterialAlertDialogBuilder(themed)
+                                .setTitle(R.string.pref_default_speed)
+                                .setView(box)
+                                .setPositiveButton(android.R.string.ok, null);
+                builder.show();
+
+                minus.setOnClickListener(v -> {
+                    current[0] = Math.max(min,
+                            Math.round((current[0] - step) * 10f) / 10f);
+                    following[0] = false;
+                    show.run();
+                    Prefs.setDefaultSpeed(requireContext(),
+                            String.format(Locale.US, "%.1f", current[0]));
+                    refreshSummary.run();
+                });
+                plus.setOnClickListener(v -> {
+                    current[0] = Math.min(max,
+                            Math.round((current[0] + step) * 10f) / 10f);
+                    following[0] = false;
+                    show.run();
+                    Prefs.setDefaultSpeed(requireContext(),
+                            String.format(Locale.US, "%.1f", current[0]));
+                    refreshSummary.run();
+                });
+                follow.setOnClickListener(v -> {
+                    Prefs.setDefaultSpeed(requireContext(), Prefs.DEFAULT_SPEED_REMEMBER);
+                    following[0] = true;
+                    show.run();
+                    refreshSummary.run();
+                });
+                return true;
+            });
+        }
+
+        /** The saved fixed default rate, or fallback when it is "follow last speed" or malformed. */
+        private static float defaultSpeedFixed(final Context context, final float fallback) {
+            final String value = Prefs.getDefaultSpeed(context);
+            if (value == null || Prefs.DEFAULT_SPEED_REMEMBER.equals(value)) {
+                return fallback;
+            }
+            try {
+                final float parsed = Float.parseFloat(value);
+                return parsed > 0f ? parsed : fallback;
+            } catch (NumberFormatException e) {
+                return fallback;
+            }
+        }
+
+        private String defaultSpeedSummary(final Context context) {
+            final String value = Prefs.getDefaultSpeed(context);
+            if (value == null || Prefs.DEFAULT_SPEED_REMEMBER.equals(value)) {
+                return getString(R.string.pref_default_speed_remember);
+            }
+            return defaultSpeedFixed(context, 1f) + "×";
         }
 
         /**

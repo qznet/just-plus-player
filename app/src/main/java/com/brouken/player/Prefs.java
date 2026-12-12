@@ -224,10 +224,9 @@ class Prefs {
     // the screen says nothing about how a 4:3 recording should sit. See aspectClassOf.
     public int aspectClass = -1;
     public float speed = 1.f;
-    // The rate a new file opens at. "remember" keeps the old behaviour: whatever rate was last used is
-    // restored on the next open. A numeric string (0.5 … 2) opens every file at that fixed rate instead,
-    // even after the viewer changed it during the previous file. See startSpeed().
-    public String defaultSpeed = DEFAULT_SPEED_REMEMBER;
+    // The rate a new file opens at is stored as a string: "remember" keeps the old behaviour (whatever
+    // rate was last used is restored), a numeric string (0.5 … 2) opens every file at that fixed rate.
+    // Read on demand via startSpeed()/getDefaultSpeed() so a change in settings takes effect at once.
     public static final String DEFAULT_SPEED_REMEMBER = "remember";
     // What the two free arrow keys do while the controls are hidden: step the playback rate by 0.1, or
     // raise the controls as they always have. On a television the arrows are the only way at a rate
@@ -516,19 +515,31 @@ class Prefs {
     /**
      * The rate a freshly opened file should start at. "remember" keeps the historical behaviour — the
      * rate carried over from the previous file — while a fixed choice wins over it on every open. The
-     * saved value comes from a ListPreference, so an unknown or malformed entry falls back to 1x rather
-     * than ever handing the player a rate it cannot apply.
+     * saved value is whatever the settings dialog dialled in, so an unknown or malformed entry falls
+     * back to 1x rather than ever handing the player a rate it cannot apply.
      */
     public float startSpeed() {
-        if (DEFAULT_SPEED_REMEMBER.equals(defaultSpeed)) {
+        final String chosen = getDefaultSpeed(mContext);
+        if (DEFAULT_SPEED_REMEMBER.equals(chosen)) {
             return speed;
         }
         try {
-            final float parsed = Float.parseFloat(defaultSpeed);
+            final float parsed = Float.parseFloat(chosen);
             return parsed > 0f ? parsed : 1f;
         } catch (NumberFormatException e) {
             return 1f;
         }
+    }
+
+    /** The saved default-speed choice, read straight from preferences so the settings dialog can use it. */
+    public static String getDefaultSpeed(final Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getString(PREF_KEY_DEFAULT_SPEED, DEFAULT_SPEED_REMEMBER);
+    }
+
+    public static void setDefaultSpeed(final Context context, final String value) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putString(PREF_KEY_DEFAULT_SPEED, value).apply();
     }
 
     public void loadUserPreferences() {
@@ -538,7 +549,6 @@ class Prefs {
         disableVolumeBrightnessGestures = mSharedPreferences.getBoolean(
                 PREF_KEY_DISABLE_VOLUME_BRIGHTNESS_GESTURES, disableVolumeBrightnessGestures);
         fullscreenSpeedKeys = mSharedPreferences.getBoolean(PREF_KEY_FULLSCREEN_SPEED_KEYS, fullscreenSpeedKeys);
-        defaultSpeed = mSharedPreferences.getString(PREF_KEY_DEFAULT_SPEED, defaultSpeed);
         holdSpeedMode = getHoldSpeedMode(mContext);
         tunneling = mSharedPreferences.getBoolean(PREF_KEY_TUNNELING, tunneling);
         frameRateMatching = mSharedPreferences.getBoolean(PREF_KEY_FRAMERATE_MATCHING, frameRateMatching);

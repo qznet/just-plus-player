@@ -12,28 +12,6 @@
     <item>off</item>
   </string-array>
 
-  <!-- The rate a new file opens at. "remember" is the literal value Prefs.startSpeed checks for;
-       every other item is a plain float it parses. Only "remember" needs translating. -->
-  <string-array name="default_speed_entries">
-    <item>@string/pref_default_speed_remember</item>
-    <item>0.5×</item>
-    <item>0.75×</item>
-    <item>1×</item>
-    <item>1.25×</item>
-    <item>1.5×</item>
-    <item>2×</item>
-  </string-array>
-
-  <string-array name="default_speed_values" translatable="false">
-    <item>remember</item>
-    <item>0.5</item>
-    <item>0.75</item>
-    <item>1.0</item>
-    <item>1.25</item>
-    <item>1.5</item>
-    <item>2.0</item>
-  </string-array>
-
   <string-array name="decoder_priority_entries">
     <item>@string/pref_decoder_priority_prefer_device</item>
     <item>@string/pref_decoder_priority_prefer_app</item>
