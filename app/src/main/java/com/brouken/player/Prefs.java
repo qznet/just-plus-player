@@ -83,6 +83,7 @@ class Prefs {
     private static final String PREF_KEY_KEEP_AWAKE_ON_PAUSE = "keepAwakeOnPause";
     private static final String PREF_KEY_AUDIO_PASSTHROUGH = "audioPassthrough";
     private static final String PREF_KEY_SPEED = "speed";
+    private static final String PREF_KEY_DEFAULT_SPEED = "defaultSpeed";
     private static final String PREF_KEY_BROWSE_TRAIL = "browseTrail";
     private static final String PREF_KEY_BROWSE_DEST = "browseDest";
     private static final String PREF_KEY_DECODER_PRIORITY = "decoderPriority";
@@ -223,6 +224,11 @@ class Prefs {
     // the screen says nothing about how a 4:3 recording should sit. See aspectClassOf.
     public int aspectClass = -1;
     public float speed = 1.f;
+    // The rate a new file opens at. "remember" keeps the old behaviour: whatever rate was last used is
+    // restored on the next open. A numeric string (0.5 … 2) opens every file at that fixed rate instead,
+    // even after the viewer changed it during the previous file. See startSpeed().
+    public String defaultSpeed = DEFAULT_SPEED_REMEMBER;
+    public static final String DEFAULT_SPEED_REMEMBER = "remember";
     // What the two free arrow keys do while the controls are hidden: step the playback rate by 0.1, or
     // raise the controls as they always have. On a television the arrows are the only way at a rate
     // that is not a menu, and the reason the controls went away is that the remote reached them by
@@ -507,6 +513,24 @@ class Prefs {
         }
     }
 
+    /**
+     * The rate a freshly opened file should start at. "remember" keeps the historical behaviour — the
+     * rate carried over from the previous file — while a fixed choice wins over it on every open. The
+     * saved value comes from a ListPreference, so an unknown or malformed entry falls back to 1x rather
+     * than ever handing the player a rate it cannot apply.
+     */
+    public float startSpeed() {
+        if (DEFAULT_SPEED_REMEMBER.equals(defaultSpeed)) {
+            return speed;
+        }
+        try {
+            final float parsed = Float.parseFloat(defaultSpeed);
+            return parsed > 0f ? parsed : 1f;
+        } catch (NumberFormatException e) {
+            return 1f;
+        }
+    }
+
     public void loadUserPreferences() {
         orientation = Utils.Orientation.values()[Integer.parseInt(mSharedPreferences.getString(
                 PREF_KEY_ORIENTATION, String.valueOf(orientation.value)))];
@@ -514,6 +538,7 @@ class Prefs {
         disableVolumeBrightnessGestures = mSharedPreferences.getBoolean(
                 PREF_KEY_DISABLE_VOLUME_BRIGHTNESS_GESTURES, disableVolumeBrightnessGestures);
         fullscreenSpeedKeys = mSharedPreferences.getBoolean(PREF_KEY_FULLSCREEN_SPEED_KEYS, fullscreenSpeedKeys);
+        defaultSpeed = mSharedPreferences.getString(PREF_KEY_DEFAULT_SPEED, defaultSpeed);
         holdSpeedMode = getHoldSpeedMode(mContext);
         tunneling = mSharedPreferences.getBoolean(PREF_KEY_TUNNELING, tunneling);
         frameRateMatching = mSharedPreferences.getBoolean(PREF_KEY_FRAMERATE_MATCHING, frameRateMatching);

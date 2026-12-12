@@ -130,6 +130,14 @@
                 app:title="@string/pref_hold_speed"
                 app:useSimpleSummaryProvider="true" />
 
+            <ListPreference
+                app:key="defaultSpeed"
+                app:defaultValue="remember"
+                app:entries="@array/default_speed_entries"
+                app:entryValues="@array/default_speed_values"
+                app:title="@string/pref_default_speed"
+                app:useSimpleSummaryProvider="true" />
+
             <SwitchPreferenceCompat
                 app:key="repeatToggle"
                 app:defaultValue="false"

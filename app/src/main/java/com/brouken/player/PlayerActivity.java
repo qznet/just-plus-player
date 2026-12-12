@@ -12328,7 +12328,7 @@ public class PlayerActivity extends Activity {
                 // building the sink in the wrong mode would cost one rebuild before anything played.
                 final boolean decodeCompressed = !mPrefs.audioPassthrough
                         || (mPrefs.passthroughNormalSpeedOnly
-                                && Math.abs(mPrefs.speed - 1f) >= 0.005f);
+                                && Math.abs(mPrefs.startSpeed() - 1f) >= 0.005f);
                 audioSink = new AudioPassthroughDenylistSink(sink, revokedAudioMimes, decodeCompressed,
                         mPrefs.audioSyncMs, mPrefs.audioPassthroughSyncMs);
                 return audioSink;
@@ -14039,8 +14039,9 @@ public class PlayerActivity extends Activity {
 
                     matchDisplayMode();
 
-                    if (mPrefs.speed <= 0.99f || mPrefs.speed >= 1.01f) {
-                        requestSpeed(mPrefs.speed);
+                    final float startSpeed = mPrefs.startSpeed();
+                    if (startSpeed <= 0.99f || startSpeed >= 1.01f) {
+                        requestSpeed(startSpeed);
                     }
                     // Fresh player: re-assert what the user had picked. Also under apiAccess — the ids are
                     // kept in memory there (Prefs is non-persistent) and cleared by updateMedia, so a

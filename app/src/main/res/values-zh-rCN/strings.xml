@@ -115,6 +115,8 @@
     <string name="pref_hold_speed_adjust">2×，可拖动调整</string>
     <string name="pref_hold_speed_fixed">始终 2×</string>
     <string name="pref_hold_speed_none">关闭</string>
+    <string name="pref_default_speed">默认播放速度</string>
+    <string name="pref_default_speed_remember">跟随上次的播放速度</string>
     <string name="pref_ignore_nomedia">忽略 .nomedia 文件</string>
     <string name="pref_ignore_nomedia_off">含 .nomedia 文件的文件夹会被排除</string>
     <string name="pref_ignore_nomedia_on">含 .nomedia 文件的文件夹照样列出</string>

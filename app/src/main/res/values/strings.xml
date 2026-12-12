@@ -175,6 +175,8 @@
     <string name="pref_hold_speed_adjust">2×, drag to change</string>
     <string name="pref_hold_speed_fixed">Always 2×</string>
     <string name="pref_hold_speed_none">Off</string>
+    <string name="pref_default_speed">Default playback speed</string>
+    <string name="pref_default_speed_remember">Follow last speed</string>
     <string name="pref_skip_header">Skip segments</string>
     <string name="pref_skip_enabled">Use skip segments</string>
     <string name="pref_skip_enabled_on">Intros and ad segments are skipped over for you</string>
